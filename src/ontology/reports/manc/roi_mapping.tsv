@@ -1,5 +1,5 @@
 roi	group	target	neurons
-NotPrimary	unmapped		9832
+NotPrimary	unmapped		9822
 ADMN(L)	vnc	http://virtualflybrain.org/reports/VFB_00107pez	564
 ADMN(R)	vnc	http://virtualflybrain.org/reports/VFB_00107pm5	542
 ANm	vnc	http://virtualflybrain.org/reports/VFB_00107pms	5926
@@ -12,7 +12,7 @@ AbN3(R)	vnc	http://virtualflybrain.org/reports/VFB_00107qr1	105
 AbN4(L)	vnc	http://virtualflybrain.org/reports/VFB_00107qra	221
 AbN4(R)	vnc	http://virtualflybrain.org/reports/VFB_00107qrb	157
 AbNT	vnc	http://virtualflybrain.org/reports/VFB_00107quw	222
-CV	vnc	http://virtualflybrain.org/reports/VFB_00107r67	3191
+CV	vnc	http://virtualflybrain.org/reports/VFB_00107r67	3189
 DMetaN(L)	vnc	http://virtualflybrain.org/reports/VFB_00107rnq	268
 DMetaN(R)	vnc	http://virtualflybrain.org/reports/VFB_00107rum	201
 DProN(L)	vnc	http://virtualflybrain.org/reports/VFB_00107rvm	36
@@ -22,7 +22,7 @@ HTct(UTct-T3)(R)	vnc	http://virtualflybrain.org/reports/VFB_00107rvs	4050
 IntTct	vnc	http://virtualflybrain.org/reports/VFB_00107ryl	7776
 LTct	vnc	http://virtualflybrain.org/reports/VFB_00107rzz	6019
 LegNp(T1)(L)	vnc	http://virtualflybrain.org/reports/VFB_00107s0b	6136
-LegNp(T1)(R)	vnc	http://virtualflybrain.org/reports/VFB_00107s19	5914
+LegNp(T1)(R)	vnc	http://virtualflybrain.org/reports/VFB_00107s19	5913
 LegNp(T2)(L)	vnc	http://virtualflybrain.org/reports/VFB_00107s1o	5414
 LegNp(T2)(R)	vnc	http://virtualflybrain.org/reports/VFB_00107s3x	5633
 LegNp(T3)(L)	vnc	http://virtualflybrain.org/reports/VFB_00107s4a	5953
@@ -30,9 +30,9 @@ LegNp(T3)(R)	vnc	http://virtualflybrain.org/reports/VFB_00107sex	5860
 MesoAN(L)	vnc	http://virtualflybrain.org/reports/VFB_00107sgk	17
 MesoAN(R)	vnc	http://virtualflybrain.org/reports/VFB_00107sj7	47
 MesoLN(L)	vnc	http://virtualflybrain.org/reports/VFB_00107t17	218
-MesoLN(R)	vnc	http://virtualflybrain.org/reports/VFB_00107t1t	467
-MetaLN(L)	vnc	http://virtualflybrain.org/reports/VFB_00107t61	342
-MetaLN(R)	vnc	http://virtualflybrain.org/reports/VFB_00107t9k	364
+MesoLN(R)	vnc	http://virtualflybrain.org/reports/VFB_00107t1t	466
+MetaLN(L)	vnc	http://virtualflybrain.org/reports/VFB_00107t61	341
+MetaLN(R)	vnc	http://virtualflybrain.org/reports/VFB_00107t9k	363
 NTct(UTct-T1)(L)	vnc	http://virtualflybrain.org/reports/VFB_00107ti7	2310
 NTct(UTct-T1)(R)	vnc	http://virtualflybrain.org/reports/VFB_00107tit	2460
 Ov(L)	vnc	http://virtualflybrain.org/reports/VFB_00107tk6	3299
