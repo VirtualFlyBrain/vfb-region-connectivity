@@ -1,3 +1,5 @@
+import os
+
 import requests
 import pandas as pd
 from requests.adapters import HTTPAdapter
@@ -5,10 +7,21 @@ from urllib3.util.retry import Retry
 
 
 kb = 'http://kb.virtualflybrain.org/db/neo4j/tx/commit'
-kbw = 'http://kbw.virtualflybrain.org:7474/db/neo4j/tx/commit'
+# The writable KB. Needs the VPN and VFB_KB_USER / VFB_KB_PASSWORD in the
+# environment. (http://kbw.virtualflybrain.org:7474 now routes to pdb.)
+kbw = 'https://kbw.virtualflybrain.org/db/neo4j/tx/commit'
 pdb = 'http://pdb.virtualflybrain.org/db/neo4j/tx/commit'
 pdb_dev = 'http://pdb-dev.virtualflybrain.org/db/neo4j/tx/commit'
-auth = ("neo4j", "vfb")
+auth = ("neo4j", "vfb")  # public read login (kb, pdb)
+_read_auth = auth
+
+
+def kbw_auth():
+    """kbw credentials from the environment (never hard-coded)."""
+    try:
+        return (os.environ['VFB_KB_USER'], os.environ['VFB_KB_PASSWORD'])
+    except KeyError as e:
+        raise RuntimeError(f'{e.args[0]} not set; needed to query kbw') from None
 
 
 def _make_session(retries=5, backoff_factor=1):
@@ -34,11 +47,14 @@ def _make_session(retries=5, backoff_factor=1):
     return session
 
 
-def query_neo4j(query, url=kb, auth=auth, verbose=False, timeout=120):
+def query_neo4j(query, url=kb, auth=None, verbose=False, timeout=120):
     """Runs cypher query and returns results as a Dataframe.
     No results gives empty dataframe, error returns False.
-    Retries transient connection failures before giving up."""
+    Retries transient connection failures before giving up.
+    auth defaults to the kbw credentials for kbw, else the public read login."""
 
+    if auth is None:
+        auth = kbw_auth() if url == kbw else _read_auth
     json_query = {"statements": [{"statement": query}]}
 
     if verbose:
