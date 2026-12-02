@@ -35,6 +35,7 @@ Usage:
     python3 make_region_connectivity.py <dataset_key> <neuprint_token_file> <out_dir> <report_dir>
 """
 import datetime
+import json
 import os
 import re
 import shutil
@@ -94,6 +95,8 @@ EDGE_SPECS = {
         (RO_PRE, "downstream", "downstream", ()),
     ),
 }
+# fanc: same per-neuropil parquet layout as banc, so the same counts.
+EDGE_SPECS["fanc"] = EDGE_SPECS["banc"]
 # deterministic ordering of count annotations within an axiom
 _LOCAL_ORDER = {"upstream": 0, "Tbars": 1, "downstream": 2}
 
@@ -121,6 +124,8 @@ TOTAL_SPECS = {
                 ("downstream", "total_downstream")),
     "banc": (("upstream", "total_upstream"),
              ("downstream", "total_downstream")),
+    "fanc": (("upstream", "total_upstream"),
+             ("downstream", "total_downstream")),
     # catmaid: input sites, and the connectors the skeleton is presynaptic at
     # (CATMAID's T-bar equivalent); synapses made would need every connector's
     # partners fetched, so there is no total_downstream.
@@ -137,6 +142,9 @@ TOTALS_DESCRIPTION = {
             "connection counts (synapse size > 3, no connection-count threshold; all "
             "synapses, any partner including unproofread fragments and unsegmented "
             "partners)",
+    "fanc": "whole-neuron totals summed from the FANC v1816 per-neuropil connection "
+            "counts (synapses_nov2022 set, no connection-count threshold; all synapses, "
+            "any partner including unproofread fragments)",
     "catmaid": "whole-neuron totals from the skeleton's connectors on the CATMAID "
                "server (input = postsynaptic links, Tbars = presynaptic connectors; "
                "any partner, traced or not), as of the build date",
@@ -205,6 +213,16 @@ def get_flywire_provenance(site, url=KB, name="flywire"):
         if m:
             return "%s:%s" % (name, m.group(1))
     raise RuntimeError(f"Could not derive {name} version from Site {site}")
+
+
+def get_site_version(site, name):
+    """Provenance '<name>:<version>' from a Site whose short_form ends in _v<version>
+    (FANC_v1816 -> fanc:1816). FANC's Site links to NeuroGlass, which carries no
+    data_version, so the version is the one the Site is named for."""
+    m = re.search(r"_v(\d+)$", site)
+    if not m:
+        raise RuntimeError(f"Could not derive {name} version from Site {site}")
+    return "%s:%s" % (name, m.group(1))
 
 
 def get_catmaid_server(site, url=KB):
@@ -387,17 +405,21 @@ def load_catmaid_totals(base, pid, body_ids, workers=CATMAID_WORKERS):
     return pd.DataFrame(rows, columns=["bodyId", "upstream", "pre"])
 
 
-def get_bodyid_to_neuron(site, url=KB):
+def get_bodyid_to_neuron(site, url=KB, exclude_types=()):
     """bodyId -> VFB neuron individual IRI (non-deprecated).
 
     Uses the :Individual label (present in both pdb and the kb), since the
-    derived :Neuron label only exists in pdb.
+    derived :Neuron label only exists in pdb. exclude_types (FBbt short_forms)
+    leaves out individuals asserted to be of those types: FANC's Site also
+    cross-references its glia, which get no connectivity.
     """
+    excl = ("AND NOT EXISTS { MATCH (n)-[:INSTANCEOF]->(x:Class) WHERE x.short_form IN %s } "
+            % json.dumps(list(exclude_types))) if exclude_types else ""
     df = query_neo4j(
         'MATCH (n:Individual)-[r:database_cross_reference|hasDbXref]->'
         '(s:Site {short_form:"%s"}) '
-        "WHERE (NOT EXISTS(n.deprecated)) OR (NOT n.deprecated[0]) "
-        "RETURN toInteger(r.accession[0]) AS bodyId, n.iri AS iri" % site,
+        "WHERE ((NOT EXISTS(n.deprecated)) OR (NOT n.deprecated[0])) %s"
+        "RETURN toInteger(r.accession[0]) AS bodyId, n.iri AS iri" % (site, excl),
         url=url,
     )
     df = df.dropna(subset=["bodyId"])
@@ -428,13 +450,25 @@ def _roi_names_to_regions(regions):
     names = {}
     for iri, label, syns in regions:
         candidates = {_roi_from_label(label)}
-        candidates.update(s.replace("\\", "") for s in (syns or []))
+        candidates.update(_synonym_value(s).replace("\\", "") for s in (syns or []))
         for name in candidates:
             names.setdefault(name, set()).add(iri)
     ambiguous = sorted(n for n, iris in names.items() if len(iris) > 1)
     if ambiguous:
         print("WARNING: ROI names matching several regions, dropped:", ", ".join(ambiguous))
     return {n: next(iter(iris)) for n, iris in names.items() if len(iris) == 1}
+
+
+def _synonym_value(syn):
+    """The text of a synonym. Attributed synonyms are stored as JSON
+    ('{"value":"IntTct_L","annotations":{...}}', the form pdb turns into a
+    referenced synonym); plain ones are the text itself."""
+    if isinstance(syn, str) and syn.startswith("{"):
+        try:
+            return json.loads(syn)["value"]
+        except (ValueError, KeyError, TypeError):
+            pass
+    return syn
 
 
 def _roi_from_label(label):
@@ -696,7 +730,9 @@ def main():
     # a new dataset version before it reaches pdb).
     url = ENDPOINTS[cfg.get("endpoint", "kb")]
 
-    bodyid2neuron = get_bodyid_to_neuron(cfg["site"], url)
+    exclude = cfg.get("exclude_types")
+    bodyid2neuron = (get_bodyid_to_neuron(cfg["site"], url, exclude) if exclude
+                     else get_bodyid_to_neuron(cfg["site"], url))
     print("VFB neurons:", len(bodyid2neuron))
     # totals-only datasets (no region counts loaded for them yet) skip the
     # region file, its ROI mapping and its report
@@ -725,6 +761,15 @@ def main():
         totals, banc_counts = load_banc_counts(cfg["counts_parquet_url"], bodyid2neuron.keys())
         if not totals_only:
             counts, roi_group = banc_region_counts(banc_counts, roi2region)
+    elif source == "fanc":
+        # FANC's per-neuropil parquet has BANC's columns. Its labels are already
+        # sided Court abbreviations (IntTct_L); the Court2020 halves carry them as
+        # synonyms, so no renaming. 'unassigned' maps to nothing and is reported.
+        source_id = get_site_version(cfg["site"], "fanc")
+        print("fanc source:", source_id)
+        totals, counts = load_banc_counts(cfg["counts_parquet_url"], bodyid2neuron.keys())
+        counts = counts.rename(columns={"neuropil": "roi"})
+        roi_group = {r: "vnc" for r in counts["roi"].unique()}
     elif source == "catmaid" and totals_only:
         base, pid = get_catmaid_server(cfg["site"], url)
         # a live server has no version: the build date stands in for one
