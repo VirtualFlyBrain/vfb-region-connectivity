@@ -22,6 +22,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install Python dependencies
-        run: pip install --break-system-packages -r src/scripts/requirements.txt pytest
+        run: pip install --break-system-packages -r src/ontology/config/python-packages.txt pytest
       - name: Run tests
         run: cd src/scripts && python3 -m pytest -q

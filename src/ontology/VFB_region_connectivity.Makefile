@@ -49,13 +49,21 @@ RC_QUERIES = $(foreach V,post-edge-missing-upstream pre-edge-missing-count \
 
 ######################### Environment #########################
 
-# Python venv for the source pulls. Sentinel rebuilds only when requirements
-# change; it is an ORDER-ONLY prereq of the OWL so building reports never
-# triggers a (slow) re-pull from the sources.
-my-venv/.installed: $(SCRIPTSDIR)/requirements.txt
-	python3 -m venv my-venv
-	my-venv/bin/pip install -q -r $(SCRIPTSDIR)/requirements.txt
-	touch $@
+# Python packages for the source pulls are listed in config/python-packages.txt,
+# the ODK 1.7 standard location. ODK 1.7 generates install_python_dependencies
+# itself (and its image allows pip to install into the system Python); on 1.6 we
+# provide it here. The 1.7 Makefile no longer sets ODK_VERSION_MAKEFILE, so this
+# block switches itself off after `update_repo` to 1.7 and can then be deleted.
+ifeq ($(ODK_VERSION_MAKEFILE),v1.6.1)
+.PHONY: install_python_dependencies
+install_python_dependencies: $(wildcard config/python-packages.txt)
+	@if [ -n "$<" ]; then python3 -m pip install --quiet --root-user-action=ignore --break-system-packages --requirement $< ; fi
+endif
+
+# The container is fresh on every run, so the build recipes install the packages
+# as their first step (a sub-make) rather than via a prerequisite: that way
+# building reports, which depend on the OWL files, never triggers an install.
+PY_DEPS = $(MAKE) --no-print-directory install_python_dependencies
 
 # cypher_query.py is committed; use this to refresh it from the canonical source.
 .PHONY: get_query_script
@@ -80,8 +88,9 @@ refresh:
 # .owl is the side-load; the .owl.gz is committed. Rebuilt only when the .owl is
 # missing (delete it, or `make refresh`, to re-pull). Both files of a dataset
 # come from one pull: a multi-target pattern rule runs the recipe once for both.
-$(RELEASEDIR)/region_connectivity_%.owl $(RELEASEDIR)/synapse_totals_%.owl: | my-venv/.installed $(TMPDIR)
-	my-venv/bin/python3 $(SCRIPTSDIR)/make_region_connectivity.py $* $(NEUPRINT_TOKEN_FILE) $(TMPDIR) $(REPORTDIR)/$*
+$(RELEASEDIR)/region_connectivity_%.owl $(RELEASEDIR)/synapse_totals_%.owl: | $(TMPDIR)
+	$(PY_DEPS)
+	python3 $(SCRIPTSDIR)/make_region_connectivity.py $* $(NEUPRINT_TOKEN_FILE) $(TMPDIR) $(REPORTDIR)/$*
 	$(ROBOT) convert -i $(TMPDIR)/region_connectivity_$*.ofn -f owl -o $(RELEASEDIR)/region_connectivity_$*.owl
 	$(ROBOT) convert -i $(TMPDIR)/synapse_totals_$*.ofn -f owl -o $(RELEASEDIR)/synapse_totals_$*.owl
 	gzip -9kf $(RELEASEDIR)/region_connectivity_$*.owl $(RELEASEDIR)/synapse_totals_$*.owl
@@ -91,8 +100,9 @@ $(RELEASEDIR)/region_connectivity_%.owl $(RELEASEDIR)/synapse_totals_%.owl: | my
 
 # Totals-only datasets (no region file). A static pattern rule, so it takes
 # precedence over the two-target pattern rule above for these files.
-$(TOTALS_ONLY_FILES): $(RELEASEDIR)/synapse_totals_%.owl: | my-venv/.installed $(TMPDIR)
-	my-venv/bin/python3 $(SCRIPTSDIR)/make_region_connectivity.py $* $(NEUPRINT_TOKEN_FILE) $(TMPDIR) $(REPORTDIR)/$*
+$(TOTALS_ONLY_FILES): $(RELEASEDIR)/synapse_totals_%.owl: | $(TMPDIR)
+	$(PY_DEPS)
+	python3 $(SCRIPTSDIR)/make_region_connectivity.py $* $(NEUPRINT_TOKEN_FILE) $(TMPDIR) $(REPORTDIR)/$*
 	$(ROBOT) convert -i $(TMPDIR)/synapse_totals_$*.ofn -f owl -o $@
 	gzip -9kf $@
 	$(ROBOT) verify -i $(TMPDIR)/qc/synapse_totals_$*.ofn --queries $(SPARQLDIR)/synapse-total-violation.sparql -O $(TMPDIR)/qc
