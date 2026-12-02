@@ -79,7 +79,6 @@ src/patterns/all_pattern_terms.txt
 # region-connectivity repo specifics
 neuprint_token.txt
 np_token.txt
-src/ontology/my-venv/
 src/scripts/__pycache__/
 
 # large plain side-load artifacts (commit the .gz instead; >100MB blocked by GitHub)

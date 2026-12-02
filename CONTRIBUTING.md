@@ -42,7 +42,7 @@ Workflow:
 2. Make the change. If you touch the pipeline logic, add/adjust a test in
    `src/scripts/test_make_region_connectivity.py` and run the suite:
    ```bash
-   pip install -r src/scripts/requirements.txt pytest && pytest src/scripts
+   pip install -r src/ontology/config/python-packages.txt pytest && pytest src/scripts
    ```
 3. If it affects output, regenerate the affected dataset (`sh run.sh make refresh`,
    or delete its `.owl` files and `sh run.sh make`), refresh the reports

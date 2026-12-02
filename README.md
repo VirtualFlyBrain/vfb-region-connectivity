@@ -203,6 +203,19 @@ files are what is committed / released**. Each build also shape-checks a sample
 of its output (see below). A dataset is only rebuilt when its `.owl` is missing —
 use `make refresh` (or delete the file) to re-pull.
 
+Each dataset build first installs the Python packages in
+[`src/ontology/config/python-packages.txt`](src/ontology/config/python-packages.txt)
+into the container (`install_python_dependencies`, the ODK 1.7 convention), so
+there is no local virtualenv to maintain. A `src/ontology/my-venv/` left over
+from older builds is no longer used and can be deleted.
+
+`run.sh` (ODK-managed) starts Docker with `-ti`, which fails without a terminal
+(scripts, CI, agents). Wrap it to provide one:
+
+```bash
+script -q /dev/null sh run.sh make ../../region_connectivity_hemibrain.owl < /dev/null
+```
+
 ## Reports & validation
 
 ```bash
@@ -277,7 +290,7 @@ rejected), and the invariants are guaranteed by construction.
   run through the shape checks.
 
 ```bash
-pip install -r src/scripts/requirements.txt pytest && pytest src/scripts
+pip install -r src/ontology/config/python-packages.txt pytest && pytest src/scripts
 ```
 
 The [`qc.yml`](.github/workflows/qc.yml) GitHub Actions workflow runs this suite
@@ -337,7 +350,7 @@ ROIs). Names with no individual are dropped and flagged in `roi_mapping.tsv`.
 | `synapse_totals_<dataset>.owl.gz` | Whole-neuron synapse totals (node properties), loaded into the main graph. The uncompressed `.owl` is git-ignored. |
 | `src/scripts/make_region_connectivity.py` | The generator: source pull → mappings → OWL (region + totals) + ROI report. |
 | `src/scripts/cypher_query.py` | Helper for querying VFB's Neo4j (`kb`/`pdb`); also provides the retrying HTTP session. |
-| `src/scripts/requirements.txt` | Python dependencies. |
+| `src/ontology/config/python-packages.txt` | Python dependencies (the ODK 1.7 standard location; installed by `install_python_dependencies` at build time). |
 | `src/scripts/test_make_region_connectivity.py` | Unit + offline pipeline tests. |
 | `src/scripts/test_data/` | Saved neuprint/kb samples used by the pipeline tests. |
 | `src/ontology/dataset_config.yaml` | Per-dataset config — read by the generator and the Makefile. |

@@ -3,7 +3,7 @@
 Unit tests exercise the pure logic; the integration tests run the whole pipeline
 on a *saved* neuprint/pdb sample (test_data/) with no live queries.
 
-Run: pip install -r requirements.txt pytest && pytest src/scripts
+Run: pip install -r src/ontology/config/python-packages.txt pytest && pytest src/scripts
 """
 import json
 import os
