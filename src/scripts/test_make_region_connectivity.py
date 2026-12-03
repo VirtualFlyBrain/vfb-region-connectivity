@@ -629,3 +629,34 @@ def test_shape_checks_reject_disallowed_forms(name, tmp_path):
     ofn = tmp_path / (name + ".ofn")
     ofn.write_text(_BAD_SHAPES[name])
     assert _shape_check(ofn, tmp_path) != 0
+
+
+def test_synonym_value_reads_attributed_json_synonyms():
+    attributed = '{"value":"IntTct_L","annotations":{"database_cross_reference":["FlyBase:FBrf0259940"]}}'
+    assert m._synonym_value(attributed) == "IntTct_L"
+    assert m._synonym_value("IntTct(L)") == "IntTct(L)"
+    assert m._synonym_value("{not json") == "{not json"
+
+
+def test_roi_names_to_regions_maps_fanc_names_via_attributed_synonyms():
+    regions = [
+        ("iri:L", "intermediate tectulum (L) on adult VNC, JRC2018VU",
+         ["IntTct(L)", '{"value":"IntTct_L","annotations":{"database_cross_reference":["FlyBase:FBrf0259940"]}}']),
+        ("iri:R", "intermediate tectulum (R) on adult VNC, JRC2018VU",
+         ["IntTct(R)", '{"value":"IntTct_R","annotations":{"database_cross_reference":["FlyBase:FBrf0259940"]}}']),
+        ("iri:whole", "intermediate tectulum on adult VNC, JRC2018VU", ["IntTct"]),
+    ]
+    names = m._roi_names_to_regions(regions)
+    assert names["IntTct_L"] == "iri:L" and names["IntTct_R"] == "iri:R" and names["IntTct"] == "iri:whole"
+
+
+def test_get_site_version_from_site_name():
+    assert m.get_site_version("FANC_v1816", "fanc") == "fanc:1816"
+    with pytest.raises(RuntimeError):
+        m.get_site_version("FANC1816", "fanc")
+
+
+def test_fanc_dataset_configured():
+    cfg = m.DATASETS["fanc"]
+    assert cfg["source"] == "fanc" and cfg["roi_dataset"] == "FANC1816roi" and cfg["site"] == "FANC_v1816"
+    assert m.EDGE_SPECS["fanc"] == m.EDGE_SPECS["banc"] and "fanc" in m.TOTALS_DESCRIPTION

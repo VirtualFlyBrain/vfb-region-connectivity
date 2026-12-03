@@ -28,6 +28,7 @@ counts mean the same thing across datasets.
 | `optic-lobe` | `neuprint_JRC_OpticLobe_v1_0_1` | neuprint `optic-lobe:v1.0.1` | ✓ (`Nern2024roi`) | ✓ |
 | `flywire` | `flywire783` | FlyWire 783 per-neuron neuropil counts ([Zenodo 10676866](https://zenodo.org/records/10676866)) | ✓ (`Dorkenwald2023roi`) | ✓ |
 | `banc` | `BANC888` | BANC v888 v1 per-neuropil connection counts (BANC GCS bucket) | ✓ (`Bates2026roi`) | ✓ |
+| `fanc` | `FANC_v1816` | FANC v1816 per-neuropil connection counts (FANC GCS bucket) | ✓ (`FANC1816roi`) | ✓ |
 | `catmaid-l1em` | `catmaid_l1em` | VFB-hosted CATMAID server | — | ✓ |
 | `catmaid-fafb` | `catmaid_fafb` | VFB-hosted CATMAID server | — | ✓ |
 
@@ -151,6 +152,18 @@ The source is set per dataset (`source` in `dataset_config.yaml`):
   glomeruli, tracts or nerves, and its VNC uses the Court meshes, so the MANC-atlas
   regions in `Bates2026roi` get no counts. (`banc_888_metrics` also has per-neuron
   totals, but from the v2 synapse set, so they wouldn't match VFB's edges.)
+* **`fanc`** — FANC's CAVE v1816 per-neuropil connection counts parquet
+  (`counts_parquet_url`, `synapses_nov2022_human_readable_connectioncountsperneuropil.parquet`,
+  BANC's columns), with no connection-count threshold; partners that are fragments
+  still count. Its labels are already sided Court abbreviations (`IntTct_L`,
+  `MesoNm_R`), so there is no renaming: the regions are FANC's ROI set
+  `FANC1816roi` (`FANC:IntTct_L on JRC2018UnisexVNC`, synonym `IntTct_L`). FANC's
+  own region meshes are the Court VNC domains warped into FANC and unsided, so
+  each FANC ROI shows the matching left/right half of a Court2020 domain (cut at
+  the JRC2018UnisexVNC midline). Attributed synonyms, stored as JSON
+  (`{"value": ..., "annotations": ...}`), are read by their `value`. `unassigned` has no region. FANC's glia are
+  cross-referenced to the Site but left out (`exclude_types`). The Site links to
+  NeuroGlass, so the version (`fanc:1816`) comes from the Site name.
 * **`catmaid`** (totals only) — the VFB-hosted CATMAID server and project are
   read from the Site's `link_base`; each skeleton's `compact-detail` connectors
   give its input links and the connectors it is presynaptic at, traced partner or

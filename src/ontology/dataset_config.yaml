@@ -12,7 +12,10 @@
 #                 "flywire" — read counts from the FlyWire per-neuron neuropil
 #                 count feathers (counts_post_url / counts_pre_url);
 #                 "banc" — read counts from its per-neuropil parquet
-#                 (counts_parquet_url); "catmaid" — totals only (see totals_only).
+#                 (counts_parquet_url); "fanc" — the same for FANC, whose labels
+#                 need no renaming; "catmaid" — totals only (see totals_only).
+#   exclude_types : FBbt short_forms whose individuals are left out (e.g. glia
+#                 cross-referenced to the Site that should get no counts).
 #   totals_only : true -> produce only synapse_totals_<key>.owl (no region file,
 #                 so roi_dataset is not needed). For datasets whose region counts
 #                 are not loaded yet.
@@ -66,6 +69,21 @@ banc:
   roi_dataset: Bates2026roi
   source: banc
   counts_parquet_url: https://storage.googleapis.com/lee-lab_brain-and-nerve-cord-fly-connectome/neuron_connectivity/v888/synapses_v1_human_readable_sizethresh3_connectioncountsperneuropil.parquet
+
+# fanc: CAVE snapshot v1816 of the Female Adult Nerve Cord automated
+# reconstruction (Site FANC_v1816, DataSet FANC1816; Azevedo et al. 2024). Counts
+# come from the v1816 per-neuropil connection counts parquet (BANC's columns), with
+# no connection-count threshold. Its neuropil labels are sided Court abbreviations
+# (IntTct_L, MesoNm_R, ...); the regions are FANC's ROI set FANC1816roi
+# ('FANC:IntTct_L on JRC2018UnisexVNC', synonym IntTct_L), whose images are the
+# left/right halves of the Court2020 VNC domains. 'unassigned' has no region. The Site links to NeuroGlass, so the version comes
+# from the Site name (FANC_v1816 -> fanc:1816).
+fanc:
+  site: FANC_v1816
+  roi_dataset: FANC1816roi
+  source: fanc
+  exclude_types: [FBbt_00100497]   # adult glial cell: FANC's glia are cross-referenced to the Site but get no connectivity
+  counts_parquet_url: https://storage.googleapis.com/lee-lab_female-adult-nerve-cord/CAVE/v1816/synapses_nov2022_human_readable_connectioncountsperneuropil.parquet
 
 # --- totals only (synapse_totals_<key>.owl; no region file) ------------------
 

@@ -1,0 +1,11 @@
+?metric	?value
+"dataset"	"fanc"
+"neurons"	17342
+"postsynaptic_edges"	92740
+"presynaptic_edges"	91537
+"regions"	42
+"source"	"fanc:1816"
+"total_Tbars"	0
+"total_downstream"	30056036
+"total_upstream"	10129547
+"version"	"1816"
