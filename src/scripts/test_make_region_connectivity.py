@@ -658,5 +658,5 @@ def test_get_site_version_from_site_name():
 
 def test_fanc_dataset_configured():
     cfg = m.DATASETS["fanc"]
-    assert cfg["source"] == "fanc" and cfg["roi_dataset"] == "Court2020" and cfg["site"] == "FANC_v1816"
+    assert cfg["source"] == "fanc" and cfg["roi_dataset"] == "FANC1816roi" and cfg["site"] == "FANC_v1816"
     assert m.EDGE_SPECS["fanc"] == m.EDGE_SPECS["banc"] and "fanc" in m.TOTALS_DESCRIPTION

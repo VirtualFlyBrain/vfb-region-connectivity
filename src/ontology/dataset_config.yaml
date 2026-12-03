@@ -74,13 +74,13 @@ banc:
 # reconstruction (Site FANC_v1816, DataSet FANC1816; Azevedo et al. 2024). Counts
 # come from the v1816 per-neuropil connection counts parquet (BANC's columns), with
 # no connection-count threshold. Its neuropil labels are sided Court abbreviations
-# (IntTct_L, MesoNm_R, ...); the regions are the left/right halves of the Court2020
-# VNC domains, which carry those names as (attributed) exact synonyms.
-# 'unassigned' has no region. The Site links to NeuroGlass, so the version comes
+# (IntTct_L, MesoNm_R, ...); the regions are FANC's ROI set FANC1816roi
+# ('FANC:IntTct_L on JRC2018UnisexVNC', synonym IntTct_L), whose images are the
+# left/right halves of the Court2020 VNC domains. 'unassigned' has no region. The Site links to NeuroGlass, so the version comes
 # from the Site name (FANC_v1816 -> fanc:1816).
 fanc:
   site: FANC_v1816
-  roi_dataset: Court2020
+  roi_dataset: FANC1816roi
   source: fanc
   exclude_types: [FBbt_00100497]   # adult glial cell: FANC's glia are cross-referenced to the Site but get no connectivity
   counts_parquet_url: https://storage.googleapis.com/lee-lab_female-adult-nerve-cord/CAVE/v1816/synapses_nov2022_human_readable_connectioncountsperneuropil.parquet
